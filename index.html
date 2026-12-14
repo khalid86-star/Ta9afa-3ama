@@ -3,159 +3,170 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ثقافة عامة — لعبة الأسئلة</title>
+  <title>ثقافة عامة</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-hover: #273549;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --bad: #ef4444;
-      --border: #334155;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-    }
-
     body {
+      margin: 0;
       min-height: 100vh;
-      background: linear-gradient(160deg, #0b1120, var(--bg));
-      color: var(--text);
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: Tahoma, Arial, sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
     }
-
-    .app {
+    .box {
       width: 100%;
-      max-width: 620px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+      max-width: 560px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
     }
-
-    .top-bar {
+    .top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+      color: #94a3b8;
+      font-size: 14px;
       margin-bottom: 14px;
-      font-size: 0.95rem;
-      color: var(--muted);
     }
-
-    .badge {
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 0.85rem;
+    h2 {
+      margin: 0 0 16px;
+      font-size: 20px;
+      line-height: 1.5;
     }
-
-    .progress-wrap {
-      width: 100%;
-      height: 8px;
-      background: #0f172a;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 20px;
-    }
-
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      transition: width 0.3s ease;
-    }
-
-    .question {
-      font-size: 1.25rem;
-      line-height: 1.6;
-      margin-bottom: 18px;
-      font-weight: 700;
-    }
-
-    .options {
-      display: grid;
-      gap: 10px;
-    }
-
-    .option-btn {
+    .opt {
+      display: block;
       width: 100%;
       text-align: right;
       background: #0f172a;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 13px 15px;
-      font-size: 1rem;
-      cursor: pointer;
-      transition: background 0.2s, border-color 0.2s, transform 0.1s;
-    }
-
-    .option-btn:hover:not(:disabled) {
-      background: var(--card-hover);
-      border-color: var(--accent);
-    }
-
-    .option-btn:active:not(:disabled) {
-      transform: scale(0.99);
-    }
-
-    .option-btn:disabled {
-      cursor: default;
-    }
-
-    .option-btn.correct {
-      background: rgba(34, 197, 94, 0.18);
-      border-color: var(--ok);
-      color: #dcfce7;
-    }
-
-    .option-btn.wrong {
-      background: rgba(239, 68, 68, 0.18);
-      border-color: var(--bad);
-      color: #fee2e2;
-    }
-
-    .feedback {
-      margin-top: 16px;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 10px;
       padding: 12px 14px;
-      border-radius: 12px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.95rem;
-      line-height: 1.5;
-      display: none;
+      margin-bottom: 10px;
+      font-size: 16px;
+      cursor: pointer;
     }
-
-    .feedback.show {
-      display: block;
+    .opt.ok {
+      background: #14532d;
+      border-color: #22c55e;
     }
-
-    .actions {
-      margin-top: 18px;
-      display: flex;
-      justify-content: flex-end;
+    .opt.no {
+      background: #7f1d1d;
+      border-color: #ef4444;
     }
-
-    .primary-btn {
-      background: var(--accent);
-      color: #062033;
+    #msg {
+      margin-top: 10px;
+      color: #cbd5e1;
+      font-size: 14px;
+      min-height: 22px;
+    }
+    .btn {
+      margin-top: 14px;
+      background: #38bdf8;
+      color: #082f49;
       border: none;
-      border-radius: 12px;
-      padding: 11px 20px;
-      font-size
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="box" id="game"></div>
+
+  <script>
+    const data = [
+      {
+        q: "ما هي عاصمة المغرب؟",
+        a: ["الدار البيضاء", "الرباط", "فاس", "مراكش"],
+        c: 1
+      },
+      {
+        q: "كم عدد كواكب المجموعة الشمسية؟",
+        a: ["7", "8", "9", "10"],
+        c: 1
+      },
+      {
+        q: "من هو الشاعر الملقب بالمتنبي؟",
+        a: ["أحمد بن الحسين الجعفي", "أبو نواس", "البحتري", "الفرزدق"],
+        c: 0
+      },
+      {
+        q: "ما هو أكبر محيط في العالم؟",
+        a: ["المحيط الأطلسي", "المحيط الهندي", "المحيط الهادئ", "المحيط المتجمد"],
+        c: 2
+      }
+    ];
+
+    let idx = 0;
+    let score = 0;
+    let locked = false;
+    const game = document.getElementById("game");
+
+    function showQuestion() {
+      locked = false;
+      const item = data[idx];
+      let html = `
+        <div class="top">
+          <span>سؤال ${idx + 1} / ${data.length}</span>
+          <span>النقاط: ${score}</span>
+        </div>
+        <h2>${item.q}</h2>
+      `;
+      for (let i = 0; i < item.a.length; i++) {
+        html += `<button class="opt" type="button" onclick="pick(${i}, this)">${item.a[i]}</button>`;
+      }
+      html += `<div id="msg"></div><button class="btn" id="next" type="button" onclick="nextQ()" style="display:none;">التالي</button>`;
+      game.innerHTML = html;
+    }
+
+    window.pick = function(i, btn) {
+      if (locked) return;
+      locked = true;
+      const item = data[idx];
+      const all = document.querySelectorAll(".opt");
+      all.forEach(b => b.disabled = true);
+      all[item.c].classList.add("ok");
+
+      const msg = document.getElementById("msg");
+      if (i === item.c) {
+        score++;
+        msg.textContent = "جواب صحيح!";
+      } else {
+        btn.classList.add("no");
+        msg.textContent = "جواب خاطئ، الجواب الصحيح هو: " + item.a[item.c];
+      }
+
+      const next = document.getElementById("next");
+      next.textContent = idx + 1 === data.length ? "النتيجة" : "السؤال التالي";
+      next.style.display = "inline-block";
+    };
+
+    window.nextQ = function() {
+      idx++;
+      if (idx < data.length) {
+        showQuestion();
+      } else {
+        game.innerHTML = `
+          <h2>انتهت اللعبة!</h2>
+          <p style="font-size:20px;">نتيجتك هي: ${score} من ${data.length}</p>
+          <button class="btn" type="button" onclick="restart()">إعادة اللعب</button>
+        `;
+      }
+    };
+
+    window.restart = function() {
+      idx = 0;
+      score = 0;
+      showQuestion();
+    };
+
+    showQuestion();
+  </script>
+</body>
+</html>
