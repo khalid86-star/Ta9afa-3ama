@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ثقافة عامة — بطولة 30 جولة</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: Tahoma, Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .box {
+      width: 100%;
+      max-width: 640px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    .audio-bar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .audio-btn {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .audio-btn.active {
+      background: #0c4a6e;
+      color: #7dd3fc;
+      border-color: #0284c7;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: #94a3b8;
+      font-size: 14px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .round-badge {
+      background: #0c4a6e;
+      color: #7dd3fc;
+      border: 1px solid #0284c7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .timer-badge {
+      background: #312e81;
+      color: #c7d2fe;
+      border: 1px solid #6366f1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .timer-badge.urgent {
+      background: #7f1d1d;
+      color: #fecaca;
+      border-color: #ef4444;
+    }
+    .prog-wrap {
+      width: 100%;
+      height: 8px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .prog-bar {
+      height: 100%;
+      width: 0%;
+      background: #38bdf8;
+      transition: width 0.25s ease;
+    }
+    h2 {
+      margin: 0 0 16px;
+      font-size: 20px;
+      line-height: 1.5;
+    }
+    .opt {
+      display: block;
+      width: 100%;
+      text-align: right;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .opt:hover:not(:disabled) {
+      border-color: #38bdf8;
+    }
+    .opt.ok {
+      background: #14532d;
+      border-color: #22c55e;
+    }
+    .opt.no {
+      background: #7f1d1d;
+      border-color: #ef4444;
+    }
+    #msg {
+      margin-top: 10px;
+      color: #e2e8f0;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 24px;
+    }
+    .btn {
+      margin-top: 14px;
+      background: #38bdf8;
+      color: #082f49;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .round-summary {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #cbd5e1;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    select.jump-select {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+      margin-top: 14px;
+      max-width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="box" id="game"></div>
+
+  <script>
+    const TIME_PER_QUESTION = 20;
+
+    let audioCtx = null;
+    let sfxEnabled = true;
+    let musicEnabled = true;
+    let musicLoopId = null;
+    let musicStep = 0;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(function () {});
+      }
+    }
+
+    function playTone(freq, duration, type, volume, delay) {
+      if (!sfxEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+
+      const t = type || "sine";
+      const v = volume || 0.08;
+      const d = delay || 0;
+      const now = audioCtx.currentTime + d;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = t;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(v, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.03);
+    }
+
+    function playMusicNote(freq, duration, volume) {
+      if (!musicEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+
+      const v = volume || 0.025;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(v, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.03);
+    }
+
+    const bgMelody = [
+      261.63, 329.63, 392.00, 329.63,
+      293.66, 349.23, 440.00, 349.23,
+      261.63, 329.63, 392.00, 493.88,
+      392.00, 329.63, 293.66, 329.63
+    ];
+
+    function startBgMusic() {
+      if (musicLoopId !== null || !musicEnabled) return;
+      ensureAudio();
+      musicLoopId = setInterval(function () {
+        if (!musicEnabled) return;
+        const note = bgMelody[musicStep % bgMelody.length];
+        playMusicNote(note, 0.42, 0.025);
+        musicStep++;
+      }, 480);
+    }
+
+    function stopBgMusic() {
+      if (musicLoopId !== null) {
+        clearInterval(musicLoopId);
+        musicLoopId = null;
+      }
+    }
+
+    function sfxCorrect() {
+      playTone(523.25, 0.14, "sine", 0.09, 0);
+      playTone(659.25, 0.14, "sine", 0.09, 0.09);
+      playTone(783.99, 0.24, "sine", 0.10, 0.18);
+    }
+
+    function sfxWrong() {
+      playTone(240, 0.18, "sawtooth", 0.06, 0);
+      playTone(185, 0.28, "sawtooth", 0.06, 0.14);
+    }
+
+    function sfxClick() {
+      playTone(440, 0.07, "sine", 0.05, 0);
+    }
+
+    function sfxRoundClear() {
+      playTone(523.25, 0.12, "triangle", 0.09, 0);
+      playTone(659.25, 0.12, "triangle", 0.09, 0.1);
+      playTone(783.99, 0.14, "triangle", 0.09, 0.2);
+      playTone(1046.50, 0.30, "triangle", 0.10, 0.3);
+    }
+
+    function sfxTickUrgent() {
+      playTone(880, 0.05, "sine", 0.035, 0);
+    }
+
+    document.addEventListener("pointerdown", function () {
+      ensureAudio();
+      if (musicEnabled && musicLoopId === null) {
+        startBgMusic();
+      }
+    }, { once: false });
+
+    const rounds = [
+      {
+        name: "الجولة 1: عواصم المغرب والعالم",
+        questions: [
+          { q: "ما هي عاصمة المغرب؟", a: ["الدار البيضاء", "الرباط", "فاس", "مراكش"], c: 1 },
+          { q: "ما هي عاصمة كندا؟", a: ["تورونتو", "أوتاوا", "فانكوفر", "مونتريال"], c: 1 },
+          { q: "ما هي عاصمة أستراليا؟", a: ["سيدني", "ملبورن", "كانبيرا", "بيرث"], c: 2 }
+        ]
+      },
+      {
+        name: "الجولة 2: أنهار وبحار ومحيطات",
+        questions: [
+          { q: "ما هو أطول نهر في العالم؟", a: ["الأمازون", "النيل", "الدانوب", "الفرات"], c: 1 },
+          { q: "ما هو أكبر محيط في العالم؟", a: ["الأطلسي", "الهندي", "الهادئ", "المتجمد الشمالي"], c: 2 },
+          { q: "ما هو البحر الذي يربط البحر الأبيض المتوسط بالمحيط الأطلسي عبر مضيق جبل طارق؟", a: ["البحر الأحمر", "البحر الأسود", "البحر الأبيض المتوسط", "المحيط الأطلسي"], c: 2 }
+        ]
+      },
+      {
+        name: "الجولة 3: جغرافيا القارات والدول",
+        questions: [
+          { q: "في أي قارة تقع اليابان؟", a: ["أوروبا", "آسيا", "أستراليا", "أمريكا"], c: 1 },
+          { q: "ما هي أكبر دولة عربية من حيث المساحة؟", a: ["السعودية", "الجزائر", "مصر", "السودان"], c: 1 },
+          { q: "ما هي أصغر قارة في العالم من حيث المساحة؟", a: ["أوروبا", "أستراليا", "أنتاركتيكا", "أمريكا الجنوبية"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 4: حواضر وتاريخ مغربي",
+        questions: [
+          { q: "في أي مدينة تأسست جامعة القرويين؟", a: ["القاهرة", "فاس", "قرطبة", "بغداد"], c: 1 },
+          { q: "من هو الرحالة المغربي الملقب بشيخ الرحالة؟", a: ["ابن بطوطة", "الحسن الوزان", "إدريس الأول", "طارق بن زياد"], c: 0 },
+          { q: "ما هي المدينة المغربية المعروفة بلقب «العاصمة العلمية»؟", a: ["مكناس", "فاس", "طنجة", "وجدة"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 5: حضارات قديمة",
+        questions: [
+          { q: "ما هي الحضارة التي بنت الأهرامات الكبرى؟", a: ["البابلية", "الفرعونية", "الرومانية", "الفينيقية"], c: 1 },
+          { q: "في أي قارة نشأت الحضارة الإغريقية القديمة؟", a: ["آسيا", "أوروبا", "إفريقيا", "أمريكا الجنوبية"], c: 1 },
+          { q: "أين تقع مدينة بابل التاريخية القديمة؟", a: ["العراق", "سوريا", "الأردن", "اليمن"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 6: فكر وعلم الاجتماع",
+        questions: [
+          { q: "من هو مؤسس علم الاجتماع الحديث وصاحب مصطلح «الوضعية»؟", a: ["إميل دوركايم", "أوغيست كونت", "ماكس فيبر", "هربرت سبنسر"], c: 1 },
+          { q: "من هو المؤرخ الذي كتب «المقدمة» وأسس علم العمران البشري؟", a: ["ابن خلدون", "الطبري", "المقريزي", "ابن الأثير"], c: 0 },
+          { q: "من هو عالم الاجتماع الذي درس مفهوم «التضامن الآلي والعضوي»؟", a: ["إميل دوركايم", "أوغيست كونت", "كارل ماركس", "جورج سيمل"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 7: الشعر العربي القديم",
+        questions: [
+          { q: "صاحب معلقة «قفا نبك من ذكرى حبيب ومنزل» هو:", a: ["امرؤ القيس", "طرفة بن العبد", "زهير بن أبي سلمى", "عنترة بن شداد"], c: 0 },
+          { q: "من هو الفارس الشاعر الجاهلي الملقب بأبي ليلى المهلهل؟", a: ["عدي بن ربيعة", "الأعشى", "النابغة الذبياني", "لبيد بن ربيعة"], c: 0 },
+          { q: "من هو الشاعر الملقب بالمتنبي؟", a: ["أحمد بن الحسين الجعفي", "أبو نواس", "البحتري", "الفرزدق"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 8: مفردات ومعاني اللغة",
+        questions: [
+          { q: "ما هو مرادف كلمة «الوجل»؟", a: ["الفرح", "الخوف", "الشجاعة", "الكرم"], c: 1 },
+          { q: "ما معنى كلمة «الترياق» في اللغة؟", a: ["الدواء المضاد للسم", "الصحراء الواسعة", "الليل المظلم", "السيف الحاد"], c: 0 },
+          { q: "ما ضد كلمة «الجبن» في الخلق؟", a: ["البخل", "الشجاعة", "التواضع", "الحلم"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 9: قواعد وثقافة لغوية",
+        questions: [
+          { q: "كم عدد حروف الهجاء العربية؟", a: ["27", "28", "29", "30"], c: 1 },
+          { q: "ما هو جمع كلمة «كتاب»؟", a: ["كتوب", "كتب", "مكاتب", "كتابات"], c: 1 },
+          { q: "ما الاسم الذي يُطلق على علم دراسة أوزان الشعر العربي؟", a: ["البلاغة", "العروض", "النحو", "الصرف"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 10: المجموعة الشمسية والفضاء",
+        questions: [
+          { q: "كم عدد كواكب المجموعة الشمسية؟", a: ["7", "8", "9", "10"], c: 1 },
+          { q: "أي كوكب يُعرف بـ «الكوكب الأحمر»؟", a: ["المشتري", "زحل", "المريخ", "عطارد"], c: 2 },
+          { q: "ما هو أكبر كوكب في المجموعة الشمسية؟", a: ["زحل", "المشتري", "أورانوس", "نبتون"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 11: جسم الإنسان والصحة",
+        questions: [
+          { q: "ما هو العضو المسؤول عن ضخ الدم في جسم الإنسان؟", a: ["الرئة", "الكبد", "القلب", "المعدة"], c: 2 },
+          { q: "كم يبلغ عدد عظام جسم الإنسان البالغ في العادة؟", a: ["186", "206", "226", "246"], c: 1 },
+          { q: "أي عضو في جسم الإنسان ينتج الأنسولين؟", a: ["البنكرياس", "الطحال", "المرارة", "الغدة الدرقية"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 12: الكيمياء والفيزياء",
+        questions: [
+          { q: "ما هو الغاز الأكثر وفرة في الغلاف الجوي للأرض؟", a: ["الأكسجين", "النيتروجين", "ثاني أكسيد الكربون", "الهيليوم"], c: 1 },
+          { q: "ما هو أسرع شيء ينتقل في الفراغ؟", a: ["الصوت", "الضوء", "الرياح", "التيار الكهربائي"], c: 1 },
+          { q: "ما هو الرمز الكيميائي للذهب؟", a: ["Ag", "Au", "Fe", "Cu"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 13: حساب سريع وأرقام",
+        questions: [
+          { q: "كم يساوي ناتج 15 × 6؟", a: ["80", "85", "90", "95"], c: 2 },
+          { q: "كم ساعة توجد في ثلاثة أيام كاملة؟", a: ["48 ساعة", "60 ساعة", "72 ساعة", "84 ساعة"], c: 2 },
+          { q: "كم يساوي ربع العدد 200؟", a: ["25", "40", "50", "75"], c: 2 }
+        ]
+      },
+      {
+        name: "الجولة 14: ألغاز ذكاء ومنطق",
+        questions: [
+          { q: "ما العدد الذي إذا ضربته في نفسه ثم أضفت إليه 1 يساوي 26؟", a: ["4", "5", "6", "7"], c: 1 },
+          { q: "كم شهراً ميلادياً يحتوي على 28 يوماً في السنة العادية؟", a: ["شهر واحد فقط", "ستة أشهر", "جميع الشهور (12 شهراً)", "ثلاثة أشهر"], c: 2 },
+          { q: "إذا كان لديك 3 تفاحات وأخذت منها تفاحتين، فكم تفاحة معك؟", a: ["واحدة", "اثنتان", "ثلاث", "صفر"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 15: أشكال وهندسة وقياس",
+        questions: [
+          { q: "كم عدد أضلاع الشكل السداسي المنتظم؟", a: ["5", "6", "7", "8"], c: 1 },
+          { q: "كم يساوي مجموع زوايا المثلث؟", a: ["90 درجة", "180 درجة", "270 درجة", "360 درجة"], c: 1 },
+          { q: "كم سنتيمتراً يوجد في المتر الواحد؟", a: ["10 سم", "100 سم", "1000 سم", "50 سم"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 16: معارف قرآنية وثقافة إسلامية",
+        questions: [
+          { q: "ما هو اسم السورة التي تُلقب بـ «قلب القرآن»؟", a: ["البقرة", "يس", "الرحمن", "الملك"], c: 1 },
+          { q: "ما هي أطول سورة في القرآن الكريم؟", a: ["آل عمران", "البقرة", "النساء", "المائدة"], c: 1 },
+          { q: "كم عدد ركعات صلاة الفجر المفروضة؟", a: ["ركعتان", "ثلاث ركعات", "أربع ركعات", "ركعة واحدة"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 17: اختراعات واكتشافات",
+        questions: [
+          { q: "من يُنسب إليه اختراع المصباح الكهربائي العملي؟", a: ["توماس إديسون", "نيكولا تيسلا", "ألكسندر غراهام بيل", "غاليليو"], c: 0 },
+          { q: "ما الجهاز الذي يُستخدم لقياس الزلازل؟", a: ["البارومتر", "السيزموغراف", "الترمومتر", "الهيدرومتر"], c: 1 },
+          { q: "من هو العالم الذي وضع قوانين الجاذبية والحركة الكلاسيكية؟", a: ["إسحاق نيوتن", "ألبرت أينشتاين", "مايكل فاراداي", "يوهانس كيبلر"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 18: الطبيعة والمناخ والفصول",
+        questions: [
+          { q: "في أي فصل تبدأ السنة الفلكية في نصف الكرة الشمالي؟", a: ["الربيع", "الصيف", "الخريف", "الشتاء"], c: 3 },
+          { q: "ما هو المعدن السائل في درجة حرارة الغرفة العادية؟", a: ["الزئبق", "الحديد", "النحاس", "الألمنيوم"], c: 0 },
+          { q: "ما الظاهرة الطبيعية التي تُقاس بمقياس ريختر؟", a: ["الأعاصير", "الزلازل", "الفيضانات", "الكسوف"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 19: عالم الحيوان",
+        questions: [
+          { q: "ما هو أسرع حيوان بري في العالم؟", a: ["الأسد", "الفهد الصياد", "الحصان العربي", "الغزال"], c: 1 },
+          { q: "ما هو أكبر حيوان على وجه الأرض؟", a: ["الفيل الإفريقي", "الحوت الأزرق", "الزرافة", "وحيد القرن"], c: 1 },
+          { q: "أي طائر لا يستطيع الطيران ويعيش في المناطق القطبية الباردة؟", a: ["النورس", "البطريق", "الصقر", "البومة"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 20: معالم عالمية مشهورة",
+        questions: [
+          { q: "في أي مدينة يقع برج إيفل؟", a: ["لندن", "باريس", "روما", "مدريد"], c: 1 },
+          { q: "في أي بلد يقع سور الصين العظيم؟", a: ["اليابان", "الصين", "كوريا الجنوبية", "منغوليا"], c: 1 },
+          { q: "في أي مدينة تقع ساعة بيغ بن الشهيرة؟", a: ["لندن", "دبلن", "إدنبرة", "مانشستر"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 21: عواصم إفريقية وعربية",
+        questions: [
+          { q: "ما هي عاصمة مصر؟", a: ["الإسكندرية", "القاهرة", "الجيزة", "الأقصر"], c: 1 },
+          { q: "ما هي عاصمة تونس؟", a: ["صفاقس", "سوسة", "تونس", "القيروان"], c: 2 },
+          { q: "ما هي عاصمة كينيا؟", a: ["كمبالا", "نيروبي", "دار السلام", "أديس أبابا"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 22: شخصيات تاريخية وفكرية",
+        questions: [
+          { q: "من هو القائد الذي فتح الأندلس سنة 92 هـ / 711 م؟", a: ["طارق بن زياد", "موسى بن نصير", "عقبة بن نافع", "يوسف بن تاشفين"], c: 0 },
+          { q: "من هو الفيلسوف والطبيب المسلم صاحب كتاب «القانون في الطب»؟", a: ["ابن سينا", "الفارابي", "الكندي", "الغزالي"], c: 0 },
+          { q: "من هو عالم النفس الذي اشتهر بنظريات التحليل النفسي والميكانيزمات الدفاعية؟", a: ["سيغموند فرويد", "إيفان بافلوف", "كارل يونغ", "جون واتسون"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 23: شعر حديث ونقد أدبي",
+        questions: [
+          { q: "من هو الشاعر المصري الملقب بـ «أمير الشعراء»؟", a: ["أحمد شوقي", "محمود سامي البارودي", "حافظ إبراهيم", "إيليا أبو ماضي"], c: 0 },
+          { q: "من يُعد من رواد إحياء الشعر العربي الحديث في مصر؟", a: ["محمود سامي البارودي", "بدر شاكر السياب", "نازك الملائكة", "أدونيس"], c: 0 },
+          { q: "من هو الناقد المغربي صاحب كتاب «ظاهرة الشعر الحديث»؟", a: ["أحمد المعداوي المجاطي", "طه حسين", "العقاد", "إحسان عباس"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 24: التكنولوجيا والبرمجة",
+        questions: [
+          { q: "ما معنى اختصار HTML في تطوير الويب؟", a: ["HyperText Markup Language", "High Transfer Machine Language", "Hyperlink Text Mode Link", "Home Tool Markup Language"], c: 0 },
+          { q: "أي لغة برمجة تُستخدم أساساً لإضافة التفاعل داخل متصفح الويب؟", a: ["JavaScript", "SQL", "Bash", "CSS"], c: 0 },
+          { q: "في لغة Python، أي كلمة تُستخدم لتعريف دالة جديدة؟", a: ["function", "def", "fn", "func"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 25: الألوان والضوء والفنون",
+        questions: [
+          { q: "ما الألوان الأساسية الثلاثة في مزج الأضواء (RGB)؟", a: ["الأحمر والأخضر والأزرق", "الأصفر والأزرق والبنفسجي", "الأحمر والأصفر والبرتقالي", "الأبيض والأسود والرمادي"], c: 0 },
+          { q: "كم لوناً أساسياً يظهر في قوس قزح التقليدي؟", a: ["5 ألوان", "6 ألوان", "7 ألوان", "8 ألوان"], c: 2 },
+          { q: "أي لون ينتج عن مزج اللون الأحمر مع الأزرق؟", a: ["الأخضر", "البنفسجي", "البرتقالي", "البني"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 26: الزمن والتقويم والقياس",
+        questions: [
+          { q: "كم سنة توجد في القرن الواحد؟", a: ["50 سنة", "100 سنة", "200 سنة", "1000 سنة"], c: 1 },
+          { q: "كم عدد الأشهر الهجرية في السنة؟", a: ["10 أشهر", "11 شهراً", "12 شهراً", "13 شهراً"], c: 2 },
+          { q: "كم ثانية توجد في الدقيقة الواحدة؟", a: ["30 ثانية", "60 ثانية", "90 ثانية", "100 ثانية"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 27: غذاء ونباتات وبيئة",
+        questions: [
+          { q: "ما هي العملية التي تعتمد عليها النباتات الخضراء لصنع غذائها باستخدام الضوء؟", a: ["التخمر", "التركيب الضوئي", "التبخر", "الأكسدة"], c: 1 },
+          { q: "أي غاز تمتصه النباتات أثناء عملية التركيب الضوئي؟", a: ["الأكسجين", "ثاني أكسيد الكربون", "النيتروجين", "الهيدروجين"], c: 1 },
+          { q: "ما هو الجزء من النبات الذي يمتص الماء والأملاح المعدنية من التربة؟", a: ["الساق", "الجذور", "الأوراق", "الزهرة"], c: 1 }
+        ]
+      },
+      {
+        name: "الجولة 28: اقتصاد ومال ومصطلحات",
+        questions: [
+          { q: "ما هي العملة الرسمية للمملكة المغربية؟", a: ["الدرهم المغربي", "الدينار", "الريال", "الجنيه"], c: 0 },
+          { q: "ما هي العملة الموحدة لعدد كبير من دول الاتحاد الأوروبي؟", a: ["الجنيه الإسترليني", "اليورو", "الفرنك", "الكرونة"], c: 1 },
+          { q: "ماذا يُسمى ارتفاع المستوى العام للأسعار وانخفاض القوة الشرائية للنقود؟", a: ["التضخم", "الفائض", "الادخار", "الاستثمار"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 29: ثقافة عامة سريعة",
+        questions: [
+          { q: "كم عدد أوتار الغيتار الكلاسيكي القياسي؟", a: ["4 أوتار", "5 أوتار", "6 أوتار", "8 أوتار"], c: 2 },
+          { q: "كم عدد لاعبي فريق كرة القدم الواحد داخل الملعب؟", a: ["9 لاعبين", "10 لاعبين", "11 لاعباً", "12 لاعباً"], c: 2 },
+          { q: "أي كوكب يمتلك حلقات واضحة ومشهورة حوله؟", a: ["زحل", "عطارد", "الزهرة", "المريخ"], c: 0 }
+        ]
+      },
+      {
+        name: "الجولة 30: التحدي الختامي الكبير",
+        questions: [
+          { q: "ما هو أعمق خندق بحري معروف في محيطات الأرض؟", a: ["خندق ماريانا", "خندق بورتوريكو", "خندق جافا", "خندق تونغا"], c: 0 },
+          { q: "كم يساوي ناتج 12 × 12؟", a: ["124", "144", "164", "132"], c: 1 },
+          { q: "ما هو أصلب معدن طبيعي معروف على مقياس موس؟", a: ["الكوارتز", "الماس", "التوباز", "الكالسيت"], c: 1 }
+        ]
+      }
+    ];
+
+    const flatQuestions = [];
+    for (let rIdx = 0; rIdx < rounds.length; rIdx++) {
+      const round = rounds[rIdx];
+      for (let qIdx = 0; qIdx < round.questions.length; qIdx++) {
+        const item = round.questions[qIdx];
+        flatQuestions.push({
+          q: item.q,
+          a: item.a,
+          c: item.c,
+          roundName: round.name,
+          roundIndex: rIdx,
+          qInRound: qIdx + 1,
+          totalInRound: round.questions.length
+        });
+      }
+    }
+
+    let idx = 0;
+    let score = 0;
+    let roundScores = new Array(rounds.length).fill(0);
+    let locked = false;
+    let timeLeft = TIME_PER_QUESTION;
+    let timerId = null;
+    const game = document.getElementById("game");
+
+    function renderAudioControls() {
+      return `
+        <div class="audio-bar">
+          <button type="button" class="audio-btn ${musicEnabled ? "active" : ""}" onclick="toggleMusic()">
+            ${musicEnabled ? "🎵 الموسيقى: شغالة" : "🔇 الموسيقى: متوقفة"}
+          </button>
+          <button type="button" class="audio-btn ${sfxEnabled ? "active" : ""}" onclick="toggleSfx()">
+            ${sfxEnabled ? "🔊 المؤثرات: شغالة" : "🔕 المؤثرات: مكتومة"}
+          </button>
+        </div>
+      `;
+    }
+
+    window.toggleMusic = function () {
+      musicEnabled = !musicEnabled;
+      if (musicEnabled) {
+        ensureAudio();
+        startBgMusic();
+      } else {
+        stopBgMusic();
+      }
+      refreshAudioButtons();
+    };
+
+    window.toggleSfx = function () {
+      sfxEnabled = !sfxEnabled;
+      if (sfxEnabled) sfxClick();
+      refreshAudioButtons();
+    };
+
+    function refreshAudioButtons() {
+      const bar = document.querySelector(".audio-bar");
+      if (bar) {
+        bar.outerHTML = renderAudioControls();
+      }
+    }
+
+    function clearTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function startTimer() {
+      clearTimer();
+      timeLeft = TIME_PER_QUESTION;
+      updateTimerDisplay();
+
+      timerId = setInterval(function () {
+        if (locked) {
+          clearTimer();
+          return;
+        }
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft > 0 && timeLeft <= 5) {
+          sfxTickUrgent();
+        }
+        if (timeLeft <= 0) {
+          clearTimer();
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const el = document.getElementById("timer");
+      if (!el) return;
+      el.textContent = "الوقت: " + timeLeft + "ث";
+      if (timeLeft <= 5) {
+        el.classList.add("urgent");
+      } else {
+        el.classList.remove("urgent");
+      }
+    }
+
+    function finishQuestionUI(isCorrect, timedOut, selectedBtn) {
+      locked = true;
+      clearTimer();
+
+      const item = flatQuestions[idx];
+      const all = document.querySelectorAll(".opt");
+      all.forEach(function (b) { b.disabled = true; });
+      all[item.c].classList.add("ok");
+
+      const msg = document.getElementById("msg");
+      const isLastInRound = item.qInRound === item.totalInRound && idx + 1 < flatQuestions.length;
+
+      if (isCorrect) {
+        score++;
+        roundScores[item.roundIndex]++;
+        sfxCorrect();
+        msg.textContent = isLastInRound
+          ? "جواب صحيح! كملتي هاد الجولة، دوز شوف الحصيلة ودخل للجولة الموالية."
+          : "جواب صحيح! زيد كمل بنفس التركيز.";
+      } else if (timedOut) {
+        sfxWrong();
+        msg.textContent = "سالا الوقت! الجواب الصحيح هو: " + item.a[item.c] + (isLastInRound ? " — نهاية الجولة!" : "");
+      } else {
+        sfxWrong();
+        if (selectedBtn) selectedBtn.classList.add("no");
+        msg.textContent = "جواب خاطئ، الجواب الصحيح هو: " + item.a[item.c] + (isLastInRound ? " — نهاية الجولة!" : "");
+      }
+
+      const next = document.getElementById("next");
+      if (idx + 1 === flatQuestions.length) {
+        next.textContent = "عرض النتيجة النهائية";
+      } else if (isLastInRound) {
+        next.textContent = "حصيلة الجولة والدخول للموالية";
+      } else {
+        next.textContent = "السؤال التالي";
+      }
+      next.style.display = "inline-block";
+    }
+
+    function handleTimeout() {
+      if (locked) return;
+      finishQuestionUI(false, true, null);
+    }
+
+    function buildRoundOptionsHtml(currentRoundIdx) {
+      return rounds.map(function (r, rIdx) {
+        const sel = rIdx === currentRoundIdx ? " selected" : "";
+        return '<option value="' + rIdx + '"' + sel + ">" + r.name + "</option>";
+      }).join("");
+    }
+
+    function showQuestion() {
+      locked = false;
+      const item = flatQuestions[idx];
+      const pct = (idx / flatQuestions.length) * 100;
+
+      let html =
+        renderAudioControls() +
+        '<div class="top">' +
+          '<span class="round-badge">' + item.roundName + '</span>' +
+          '<span class="timer-badge" id="timer">الوقت: ' + TIME_PER_QUESTION + 'ث</span>' +
+        '</div>' +
+        '<div class="top">' +
+          '<span>سؤال ' + (idx + 1) + ' من ' + flatQuestions.length + '</span>' +
+          '<span>ضمن الجولة: ' + item.qInRound + ' / ' + item.totalInRound + '</span>' +
+          '<span>النقاط: ' + score + ' / ' + flatQuestions.length + '</span>' +
+        '</div>' +
+        '<div class="prog-wrap">' +
+          '<div class="prog-bar" style="width:' + pct + '%"></div>' +
+        '</div>' +
+        '<h2>' + item.q + '</h2>';
+
+      for (let i = 0; i < item.a.length; i++) {
+        html += '<button class="opt" type="button" onclick="pick(' + i + ', this)">' + item.a[i] + '</button>';
+      }
+
+      html +=
+        '<div id="msg"></div>' +
+        '<button class="btn" id="next" type="button" onclick="nextQ()" style="display:none;">التالي</button>' +
+        '<div class="btn-row">' +
+          '<select class="jump-select" id="roundJump" aria-label="اختيار جولة">' +
+            buildRoundOptionsHtml(item.roundIndex) +
+          '</select>' +
+          '<button class="btn-secondary" type="button" onclick="jumpToSelectedRound()">انتقال للجولة</button>' +
+        '</div>';
+
+      game.innerHTML = html;
+      startTimer();
+    }
+
+    window.jumpToSelectedRound = function () {
+      const sel = document.getElementById("roundJump");
+      if (!sel) return;
+      sfxClick();
+      const targetRound = Number(sel.value);
+      const firstQIdx = flatQuestions.findIndex(function (q) { return q.roundIndex === targetRound; });
+      if (firstQIdx !== -1) {
+        clearTimer();
+        idx = firstQIdx;
+        showQuestion();
+      }
+    };
+
+    function showRoundIntermission(completedRoundIndex) {
+      clearTimer();
+      sfxRoundClear();
+      const completedRound = rounds[completedRoundIndex];
+      const earned = roundScores[completedRoundIndex];
+      const totalQ = completedRound.questions.length;
+      const nextRound = rounds[completedRoundIndex + 1];
+
+      game.innerHTML =
+        renderAudioControls() +
+        '<span class="round-badge">نهاية ' + completedRound.name + '</span>' +
+        '<h2 style="margin-top:12px;">نقاطك في هاد الجولة: ' + earned + ' من ' + totalQ + '</h2>' +
+        '<div class="round-summary">' +
+          '<div>المجموع العام حتى دابا: <strong>' + score + '</strong> من <strong>' + flatQuestions.length + '</strong></div>' +
+          '<div>الجولة القادمة: <strong>' + nextRound.name + '</strong></div>' +
+        '</div>' +
+        '<button class="btn" type="button" onclick="continueAfterIntermission()">انطلاق الجولة الموالية</button>';
+    }
+
+    window.continueAfterIntermission = function () {
+      sfxClick();
+      idx++;
+      showQuestion();
+    };
+
+    window.pick = function (i, btn) {
+      if (locked) return;
+      const item = flatQuestions[idx];
+      finishQuestionUI(i === item.c, false, btn);
+    };
+
+    window.nextQ = function () {
+      const currentItem = flatQuestions[idx];
+      const finishedRound = currentItem.qInRound === currentItem.totalInRound && idx + 1 < flatQuestions.length;
+
+      if (finishedRound) {
+        showRoundIntermission(currentItem.roundIndex);
+        return;
+      }
+
+      sfxClick();
+      idx++;
+      if (idx < flatQuestions.length) {
+        showQuestion();
+      } else {
+        clearTimer();
+        sfxRoundClear();
+        const pct = Math.round((score / flatQuestions.length) * 100);
+        let verdict = "بطولة طويلة وحماسية، عاود التحدي وحاول ترفع النتيجة ديالك!";
+        if (pct >= 85) verdict = "مستوى خرافي! صمدتي في 30 جولة كاملة بامتياز.";
+        else if (pct >= 65) verdict = "نتيجة قوية بزاف وسط 30 جولة متنوعة!";
+        else if (pct >= 45) verdict = "بداية مزيانة، ومع تكرار الجولات غادي تضبط أكثر.";
+
+        const breakdown = rounds.map(function (r, rIdx) {
+          return '<div>• ' + r.name + ': <strong>' + roundScores[rIdx] + ' / ' + r.questions.length + '</strong></div>';
+        }).join("");
+
+        game.innerHTML =
+          renderAudioControls() +
+          '<span class="round-badge">ختام البطولة (30 جولة)</span>' +
+          '<h2 style="margin-top:12px;">كملتي جميع الجولات الثلاثين!</h2>' +
+          '<p style="font-size:22px; margin:10px 0;">النتيجة الإجمالية: ' + score + ' من ' + flatQuestions.length + ' (' + pct + '%)</p>' +
+          '<p style="color:#cbd5e1; line-height:1.6;">' + verdict + '</p>' +
+          '<div class="round-summary">' + breakdown + '</div>' +
+          '<div class="btn-row">' +
+            '<button class="btn" type="button" onclick="restart()">إعادة البطولة من الأول</button>' +
+          '</div>';
+      }
+    };
+
+    window.restart = function () {
+      sfxClick();
+      clearTimer();
+      idx = 0;
+      score = 0;
+      roundScores = new Array(rounds.length).fill(0);
+      showQuestion();
+    };
+
+    showQuestion();
+  </script>
+</body>
+</html>
