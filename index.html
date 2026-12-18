@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سياقتي - امتحان السياقة المغرب (40 سؤال)</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #172033;
+      --surface-2: #1f2a44;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --accent: #f59e0b;
+      --nav-bg: #f1f5f9;
+      --nav-text: #1e293b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+
+    .container { max-width: 540px; margin: 0 auto; padding: 16px; }
+    .view { display: none; }
+    .view.active { display: block; animation: fade .18s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Header */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; gap: 10px;
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: transparent; border: none; color: #fff;
+      font-size: 18px; font-weight: 800; cursor: pointer; padding: 0;
+    }
+    .back-circle {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 2px solid #fff; display: grid; place-items: center; font-size: 16px;
+    }
+    .badge-green {
+      background: var(--green); color: #fff; border: none;
+      border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 700;
+    }
+
+    /* Series Grid */
+    .hero { text-align: center; padding: 12px 0 18px; }
+    .hero h1 { margin: 0; font-size: 26px; }
+    .hero p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    .series-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .series-card {
+      background: var(--surface); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 16px; padding: 14px 8px; text-align: center; cursor: pointer;
+    }
+    .series-card:active { transform: scale(.97); }
+    .series-num { font-size: 15px; font-weight: 800; }
+    .series-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .series-pill {
+      display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: rgba(59,130,246,.22); color: #93c5fd;
+    }
+    .series-pill.pass { background: rgba(34,197,94,.22); color: #86efac; }
+
+    /* Mode Selector (Matches Screenshot) */
+    .mode-subtitle { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+    .mode-card {
+      background: #0d1320; border: 1.5px solid rgba(255,255,255,.16);
+      border-radius: 22px; padding: 16px; min-height: 170px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer; position: relative; overflow: hidden;
+    }
+    .mode-card:active { transform: scale(.98); }
+    .mode-tag {
+      align-self: flex-start; font-size: 11px; color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,.25); padding: 3px 9px; border-radius: 999px;
+    }
+    .dots-grid {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-bottom: 10px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+    .dot.r { background: var(--red); }
+    .mode-title { font-size: 22px; font-weight: 900; line-height: 1.2; margin: 0; }
+    .mode-desc { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+
+    /* Accordion Cards */
+    .acc-card {
+      background: var(--surface); border-radius: 20px; padding: 14px 16px;
+      margin-bottom: 12px; border: 1px solid rgba(255,255,255,.08);
+    }
+    .acc-head {
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; gap: 12px;
+    }
+    .acc-left { display: flex; align-items: center; gap: 12px; }
+    .acc-ico {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: #fff; color: #2563eb; display: grid; place-items: center; font-size: 20px;
+    }
+    .acc-head h4 { margin: 0; font-size: 16px; }
+    .acc-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .acc-body { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; color: #e2e8f0; }
+    .acc-card.open .acc-body { display: block; }
+
+    .attempt-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255,255,255,.05); padding: 8px 12px; border-radius: 12px; margin-bottom: 6px;
+    }
+
+    /* Quiz View */
+    .quiz-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; color: var(--muted); margin-bottom: 10px;
+    }
+    .timer {
+      background: rgba(239,68,68,.2); border: 1px solid var(--red);
+      color: #fff; padding: 4px 10px; border-radius: 999px; font-weight: 700;
+    }
+    .voice-btn {
+      background: rgba(59,130,246,.22); border: 1px solid var(--blue);
+      color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .scene-box {
+      background: #1e293b; border-radius: 18px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,.15); margin-bottom: 12px;
+    }
+    .scene-box svg { display: block; width: 100%; height: 185px; }
+    .q-card {
+      background: var(--surface); border-radius: 18px; padding: 16px;
+      border: 1px solid rgba(255,255,255,.1);
+    }
+    .q-text { font-size: 18px; line-height: 1.5; margin: 0 0 14px; }
+    .opt {
+      width: 100%; border: 1px solid rgba(255,255,255,.16); border-radius: 14px;
+      background: var(--surface-2); color: #fff; padding: 13px 14px;
+      font-size: 15px; text-align: right; margin-bottom: 9px; cursor: pointer;
+    }
+    .opt.selected { border-color: var(--blue); background: rgba(59,130,246,.28); }
+    .opt.ok { background: #15803d; border-color: #4ade80; }
+    .opt.ko { background: #b91c1c; border-color: #f87171; }
+    .explain {
+      display: none; margin-top: 10px; padding: 12px; border-radius: 12px;
+      background: rgba(255,255,255,.08); font-size: 14px; line-height: 1.5;
+    }
+    .btn-primary {
+      width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 14px;
+      background: var(--blue); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Dots overview in review/results */
+    .review-dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin: 14px 0; }
+    .r-dot {
+      height: 26px; border-radius: 8px; display: grid; place-items: center;
+      font-size: 11px; font-weight: 700; background: #334155;
+    }
+    .r-dot.ok { background: #15803d; }
+    .r-dot.ko { background: #b91c1c; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 10px; left: 12px; right: 12px; max-width: 520px; margin: 0 auto;
+      background: var(--nav-bg); border-radius: 26px; padding: 8px 10px;
+      display: flex; justify-content: space-around; align-items: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,.4); z-index: 50;
+    }
+    .nav-btn {
+      border: none; background: transparent; color: var(--nav-text);
+      font-size: 12px; font-weight: 700; display: flex; flex-direction: column;
+      align-items: center; gap: 3px; padding: 6px 12px; border-radius: 16px; cursor: pointer;
+    }
+    .nav-btn.active { background: #dbeafe; color: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- 1. SERIES LIST VIEW -->
+    <div class="view active" id="view-series">
+      <div class="hero">
+        <h1>سلاسل امتحان السياقة</h1>
+        <p>30 سلسلة • 40 سؤال لكل سلسلة • مع صور توضيحية وقارئ آلي</p>
+      </div>
+      <div class="series-grid" id="seriesGrid"></div>
+    </div>
+
+    <!-- 2. SERIES SETUP / MODE VIEW -->
+    <div class="view" id="view-mode">
+      <div class="topbar">
+        <button class="back-btn" onclick="openView('series')">
+          <span class="back-circle">➜</span>
+          <span id="modeSeriesTitle">السلسلة 1</span>
+        </button>
+        <span class="badge-green">40 سؤال جاهز</span>
+      </div>
+
+      <p class="mode-subtitle">اختر الوضع الذي يناسبك قبل البدء</p>
+
+      <div class="mode-grid">
+        <div class="mode-card" onclick="startQuiz('review')">
+          <div class="dots-grid" id="previewDots"></div>
+          <div>
+            <h3 class="mode-title" style="font-size:19px;">وضع المراجعة</h3>
+            <p class="mode-desc">التصحيح الفوري مع الشرح بعد كل سؤال</p>
+          </div>
+        </div>
+
+        <div class="mode-card" onclick="startQuiz('exam')">
+          <span class="mode-tag">شبيه الامتحان</span>
+          <div>
+            <h3 class="mode-title">الوضع العادي</h3>
+            <p class="mode-desc">التصحيح في الأخير (عتبة النجاح 32/40)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc-card" id="accActivity">
+        <div class="acc-head" onclick="document.getElementById('accActivity').classList.toggle('open')">
+          <div class="acc-left">
+            <div class="acc-ico">📄</div>
+            <div>
+              <h4>نشاط السلسلة</h4>
+              <p id="lastResultSub">نتيجتك الأخيرة ومحاولاتك</p>
+            </div>
+          </div>
+          <span>⌄</span>
+        </div>
+        <div class="acc-body" id="lastResultBody">مازال ما دوزتيش هاد السلسلة.</div>
+      </div>
+
+      <div class="acc-card" id="accProgress">
+        <div class="acc-head" onclick="document.getElementById('accProgress').classList.toggle('open')">
+          <div class="acc-left">
+            <div class="acc-ico">📊</div>
+            <div>
+              <h4>تتبع مستواك</h4>
+              <p>نتائجك وتقدمك (آخر 5 محاولات)</p>
+            </div>
+          </div>
+          <span>⌄</span>
+        </div>
+        <div class="acc-body" id="historyBody">لا توجد محاولات مسجلة بعد.</div>
+      </div>
+    </div>
+
+    <!-- 3. QUIZ VIEW -->
+    <div class="view" id="view-quiz">
+      <div class="topbar">
+        <button class="back-btn" onclick="stopSpeech(); openView('mode')">
+          <span class="back-circle">➜</span>
+          <span id="qHeaderTitle">السلسلة 1</span>
+        </button>
+        <button class="voice-btn" id="voiceToggle" onclick="toggleAutoVoice()">🔊 القارئ: مفعل</button>
+      </div>
+
+      <div class="quiz-top">
+        <span id="qProgress">السؤال 1 / 40</span>
+        <span class="timer" id="qTimer">30 ث</span>
+        <span id="qModeBadge">وضع المراجعة</span>
+      </div>
+
+      <div class="scene-box" id="qScene"></div>
+
+      <div class="q-card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <h2 class="q-text" id="qText"></h2>
+          <button class="voice-btn" style="flex-shrink:0;" onclick="speakCurrentQuestion()">🔁</button>
+        </div>
+        <div id="qOpts"></div>
+        <div class="explain" id="qExplain"></div>
+        <button class="btn-primary" id="qNext" style="display:none;">السؤال التالي</button>
+      </div>
+    </div>
+
+    <!-- 4. RESULTS VIEW -->
+    <div class="view" id="view-result">
+      <div class="q-card" style="text-align:center;">
+        <h2 id="resTitle" style="margin-top:0;">النتيجة النهائية</h2>
+        <div id="resScore" style="font-size:38px; font-weight:900; color:var(--green); margin:8px 0;">32 / 40</div>
+        <p id="resMsg" style="color:var(--muted); margin:0 0 12px;"></p>
+        <div class="review-dots" id="resDots"></div>
+        <button class="btn-primary" onclick="openView('mode')">العودة للسلسلة</button>
+        <button class="btn-primary" style="background:var(--surface-2); margin-top:8px;" onclick="openView('series')">اختيار سلسلة أخرى</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="openView('series')"><span>📋</span><span>السلاسل</span></button>
+    <button class="nav-btn" onclick="openView('series')"><span>🏠</span><span>الرئيسية</span></button>
+  </nav>
+
+  <script>
+    // Draw realistic SVG driving scenes for each situation
+    function drawScene(type) {
+      const roadBase = `
+        <rect width="480" height="185" fill="#38bdf8"/>
+        <rect y="95" width="480" height="90" fill="#475569"/>
+        <polygon points="140,185 340,185 275,95 205,95" fill="#1e293b"/>
+        <line x1="240" y1="100" x2="240" y2="180" stroke="#f8fafc" stroke-width="4" stroke-dasharray="14 10"/>
+        <rect x="0" y="90" width="480" height="8" fill="#16a34a"/>
+      `;
+      const scenes = {
+        speed60: `<svg viewBox="0 0 480 185">${roadBase}
+          <rect x="330" y="70" width="8" height="75" fill="#cbd5e1"/>
+          <circle cx="334" cy="58" r="24" fill="#fff" stroke="#dc2626" stroke-width="6"/>
+          <text x="334" y="66" text-anchor="middle" fill="#000" font-size="20" font-weight="bold">60</text>
+          <rect x="195" y="138" width="90" height="36" rx="10" fill="#e11d48"/>
+          <rect x="208" y="124" width="64" height="22" rx="6" fill="#e0f2fe"/>
+        </svg>`,
+        stop: `<svg viewBox="0 0 480 185">${roadBase}
+          <line x1="168" y1="158" x2="312" y2="158" stroke="#fff" stroke-width="8"/>
+          <rect x="342" y="68" width="8" height="85" fill="#cbd5e1"/>
+          <polygon points="326,34 366,34 382,50 382,76 366,92 326,92 310,76 310,50" fill="#dc2626" stroke="#fff" stroke-width="3"/>
+          <text x="346" y="70" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold">قف</text>
+        </svg>`,
+        danger: `<svg viewBox="0 0 480 185">${roadBase}
+          <rect x="340" y="78" width="8" height="70" fill="#cbd5e1"/>
+          <polygon points="344,32 378,88 310,88" fill="#fff" stroke="#dc2626" stroke-width="6" stroke-linejoin="round"/>
+          <text x="344" y="77" text-anchor="middle" fill="#000" font-size="28" font-weight="bold">!</text>
+        </svg>`,
+        redlight: `<svg viewBox="0 0 480 185">${roadBase}
+          <rect x="344" y="55" width="8" height="95" fill="#cbd5e1"/>
+          <rect x="328" y="22" width="40" height="86" rx="8" fill="#0f172a"/>
+          <circle cx="348" cy="40" r="10" fill="#ef4444"/>
+          <circle cx="348" cy="65" r="10" fill="#334155"/>
+          <circle cx="348" cy="90" r="10" fill="#334155"/>
+          <rect x="190" y="140" width="100" height="32" rx="8" fill="#2563eb"/>
+        </svg>`,
+        crossroad: `<svg viewBox="0 0 480 185">
+          <rect width="480" height="185" fill="#334155"/>
+          <rect x="190" y="0" width="100" height="185" fill="#1e293b"/>
+          <rect x="0" y="55" width="480" height="75" fill="#1e293b"/>
+          <line x1="240" y1="0" x2="240" y2="185" stroke="#fff" stroke-dasharray="10 10"/>
+          <line x1="0" y1="92" x2="480" y2="92" stroke="#fff" stroke-dasharray="10 10"/>
+          <rect x="215" y="130" width="44" height="28" rx="6" fill="#22c55e"/>
+          <rect x="320" y="76" width="38" height="26" rx="6" fill="#f59e0b"/>
+        </svg>`,
+        rain: `<svg viewBox="0 0 480 185">
+          <rect width="480" height="185" fill="#1e293b"/>
+          <polygon points="130,185 350,185 275,95 205,95" fill="#0f172a"/>
+          <line x1="80" y1="20" x2="60" y2="70" stroke="#93c5fd" stroke-width="2"/>
+          <line x1="160" y1="10" x2="140" y2="60" stroke="#93c5fd" stroke-width="2"/>
+          <line x1="260" y1="15" x2="240" y2="65" stroke="#93c5fd" stroke-width="2"/>
+          <line x1="360" y1="25" x2="340" y2="75" stroke="#93c5fd" stroke-width="2"/>
+          <rect x="195" y="135" width="90" height="36" rx="10" fill="#64748b"/>
+        </svg>`,
+        highway: `<svg viewBox="0 0 480 185">${roadBase}
+          <rect x="330" y="70" width="8" height="75" fill="#cbd5e1"/>
+          <circle cx="334" cy="58" r="24" fill="#fff" stroke="#dc2626" stroke-width="6"/>
+          <text x="334" y="65" text-anchor="middle" fill="#000" font-size="16" font-weight="bold">120</text>
+          <rect x="175" y="140" width="60" height="30" rx="8" fill="#0ea5e9"/>
+          <rect x="255" y="125" width="52" height="24" rx="6" fill="#eab308"/>
+        </svg>`,
+        noEntry: `<svg viewBox="0 0 480 185">${roadBase}
+          <rect x="336" y="70" width="8" height="75" fill="#cbd5e1"/>
+          <circle cx="340" cy="58" r="24" fill="#dc2626" stroke="#fff" stroke-width="3"/>
+          <rect x="323" y="53" width="34" height="10" rx="2" fill="#fff"/>
+        </svg>`
+      };
+      return scenes[type] || scenes.speed60;
+    }
+
+    const BANK = [
+      { scene: "speed60", q: "داخل التجمع السكني، السرعة القصوى العادية هي:", options: ["40 كلم/س", "60 كلم/س", "80 كلم/س"], answer: 1, explain: "السرعة القصوى داخل المدينة في المغرب هي 60 كلم/س ما لم توجد علامة تشير لسرعة أخرى." },
+      { scene: "stop", q: "عند علامة قف، واش واجب نوقف؟", options: ["نعم، وقوف إجباري مع إعطاء الأسبقية", "لا، غير ننقص من السرعة", "نوقف غير إلى جا شي واحد"], answer: 0, explain: "علامة قف تفرض الوقوف التام عند الخط أو مستوى العلامة." },
+      { scene: "crossroad", q: "في ملتقى طرق بدون تشوير، لمن تكون الأسبقية؟", options: ["للسيارة اللي جاية من اليسار", "للسيارة اللي جاية من اليمين", "للسيارة الأسرع"], answer: 1, explain: "القاعدة العامة عند غياب التشوير هي أسبقية اليمين." },
+      { scene: "danger", q: "علامة الخطر خارج التجمع السكني توضع على بعد:", options: ["50 متر", "100 متر", "150 متر"], answer: 2, explain: "علامات الخطر متقدمة: 50م داخل المدينة و150م خارجها." },
+      { scene: "redlight", q: "عدم احترام الضوء الأحمر يعرض لسحب:", options: ["نقطة واحدة", "نقطتين", "4 نقط"], answer: 2, explain: "مخالفة من الدرجة الأولى: غرامة 700 درهم وسحب 4 نقط." },
+      { scene: "rain", q: "عند نزول المطر، مسافة الأمان خاصها:", options: ["تنقص", "تزاد", "تبقى هي نفسها"], answer: 1, explain: "الماء كيقلل الاحتكاك وكيطوّل مسافة التوقف، لذلك خاص تزيد مسافة الأمان." },
+      { scene: "highway", q: "السرعة القصوى في الطريق السيار بالمغرب هي:", options: ["100 كلم/س", "120 كلم/س", "140 كلم/س"], answer: 1, explain: "السرعة القصوى في الطريق السيار هي 120 كلم/س." },
+      { scene: "noEntry", q: "هاد العلامة كتعني:", options: ["ممنوع التوقف", "اتجاه ممنوع", "نهاية الطريق السيار"], answer: 1, explain: "ممنوع الدخول من هذا الاتجاه، مسموح بالخروج فقط من الجهة الأخرى." },
+      { scene: "crossroad", q: "استعمال الهاتف باليد أثناء السياقة يسحب:", options: ["نقطة واحدة", "نقطتين", "4 نقط"], answer: 0, explain: "غرامة 500 درهم وسحب نقطة واحدة." },
+      { scene: "speed60", q: "أضواء التقابل تضوي على مسافة تقريبية قدرها:", options: ["30 متر", "100 متر", "150 متر"], answer: 0, explain: "أضواء التقابل تضوي على 30 متر وما كتعميش السائقين الآخرين." },
+      { scene: "highway", q: "أضواء الطريق تضوي على مسافة:", options: ["30 متر", "100 متر", "200 متر"], answer: 1, explain: "أضواء الطريق تضوي على 100 متر وتستعمل خارج المدينة عند خلو الطريق." },
+      { scene: "stop", q: "ممنوع التوقف قبل ملتقى الطرق بمسافة أقل من:", options: ["5 أمتار", "10 أمتار", "20 متراً"], answer: 1, explain: "يُمنع التوقف قبل الملتقى بـ 10 أمتار باش ما تحجبش الرؤية." },
+      { scene: "rain", q: "عدم ربط حزام السلامة يعرض لـ:", options: ["300 درهم ونقطة", "700 درهم و4 نقط", "إنذار فقط"], answer: 0, explain: "مخالفة من الدرجة الثالثة: 300 درهم وسحب نقطة واحدة." }
+    ];
+
+    function build40Questions(seed) {
+      const list = [];
+      let s = seed * 9301 + 49297;
+      for (let i = 0; i < 40; i++) {
+        s = (s * 9301 + 49297) % 233280;
+        const idx = Math.floor((s / 233280) * BANK.length);
+        list.push(BANK[idx]);
+      }
+      return list;
+    }
+
+    const SERIES_DATA = Array.from({ length: 30 }, (_, i) => ({
+      id: i + 1,
+      title: `السلسلة ${i + 1}`,
+      questions: build40Questions(i + 1)
+    }));
+
+    // Local Storage history
+    function getHistory() {
+      try { return JSON.parse(localStorage.getItem("siya9ati_40_history") || "{}"); } catch { return {}; }
+    }
+    function saveAttempt(seriesId, score, mode) {
+      const h = getHistory();
+      if (!h[seriesId]) h[seriesId] = [];
+      h[seriesId].unshift({
+        score, total: 40, mode,
+        date: new Date().toLocaleDateString("ar-MA")
+      });
+      h[seriesId] = h[seriesId].slice(0, 5);
+      localStorage.setItem("siya9ati_40_history", JSON.stringify(h));
+    }
+
+    // Speech Synthesis (Auto Reader)
+    let autoVoice = true;
+    function stopSpeech() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ar-SA";
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+    function toggleAutoVoice() {
+      autoVoice = !autoVoice;
+      document.getElementById("voiceToggle").textContent = autoVoice ? "🔊 القارئ: مفعل" : "🔇 القارئ: متوقف";
+      if (!autoVoice) stopSpeech();
+    }
+    function speakCurrentQuestion() {
+      const item = activeSeries.questions[qIdx];
+      const opts = item.options.map((o, i) => `الاختيار ${i + 1}: ${o}`).join(". ");
+      speakText(`${item.q}. ${opts}`);
+    }
+
+    let activeSeries = null, activeMode = "review", qIdx = 0, answers = [], locked = false, timer = null, timeLeft = 30;
+
+    function openView(name) {
+      clearInterval(timer);
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + name).classList.add("active");
+      if (name === "series") renderSeriesGrid();
+      if (name === "mode") renderModeScreen();
+    }
+
+    function renderSeriesGrid() {
+      const grid = document.getElementById("seriesGrid");
+      const h = getHistory();
+      grid.innerHTML = "";
+      SERIES_DATA.forEach(s => {
+        const last = h[s.id]?.[0];
+        const pass = last && last.score >= 32;
+        const card = document.createElement("div");
+        card.className = "series-card";
+        card.innerHTML = `
+          <div class="series-num">${s.title}</div>
+          <div class="series-meta">40 سؤال</div>
+          <div class="series-pill ${pass ? "pass" : ""}">${last ? last.score + "/40" : "جديدة"}</div>
+        `;
+        card.onclick = () => { activeSeries = s; openView("mode"); };
+        grid.appendChild(card);
+      });
+    }
+
+    function renderModeScreen() {
+      document.getElementById("modeSeriesTitle").textContent = activeSeries.title;
+      const dots = document.getElementById("previewDots");
+      if (!dots.innerHTML) {
+        dots.innerHTML = Array.from({ length: 24 }, (_, i) =>
+          `<span class="dot ${[3, 9, 14].includes(i) ? "r" : ""}"></span>`
+        ).join("");
+      }
+      const list = getHistory()[activeSeries.id] || [];
+      const last = list[0];
+      document.getElementById("lastResultSub").textContent = last ? `آخر نتيجة: ${last.score}/40` : "نتيجتك الأخيرة ومحاولاتك";
+      document.getElementById("lastResultBody").innerHTML = last
+        ? `النتيجة: <b>${last.score}/40</b> (${last.score >= 32 ? "ناجح ✅" : "راسب ❌"}) • ${last.mode === "exam" ? "الوضع العادي" : "وضع المراجعة"} • ${last.date}`
+        : "مازال ما دوزتيش هاد السلسلة.";
+      document.getElementById("historyBody").innerHTML = list.length
+        ? list.map((a, i) => `<div class="attempt-row"><span>محاولة ${i + 1} (${a.date})</span><b>${a.score}/40</b></div>`).join("")
+        : "لا توجد محاولات مسجلة بعد.";
+    }
+
+    function startQuiz(mode) {
+      activeMode = mode;
+      qIdx = 0;
+      answers = [];
+      openView("quiz");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      locked = false;
+      clearInterval(timer);
+      timeLeft = 30;
+      document.getElementById("qHeaderTitle").textContent = activeSeries.title;
+      document.getElementById("qModeBadge").textContent = activeMode === "exam" ? "الوضع العادي" : "وضع المراجعة";
+      document.getElementById("qProgress").textContent = `السؤال ${qIdx + 1} / 40`;
+      document.getElementById("qTimer").textContent = `${timeLeft} ث`;
+      document.getElementById("qExplain").style.display = "none";
+      document.getElementById("qNext").style.display = "none";
+
+      const item = activeSeries.questions[qIdx];
+      document.getElementById("qScene").innerHTML = drawScene(item.scene);
+      document.getElementById("qText").textContent = item.q;
+
+      const opts = document.getElementById("qOpts");
+      opts.innerHTML = "";
+      item.options.forEach((optText, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt";
+        btn.textContent = `${i + 1}) ${optText}`;
+        btn.onclick = () => selectOption(i, btn);
+        opts.appendChild(btn);
+      });
+
+      if (autoVoice) speakCurrentQuestion();
+
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("qTimer").textContent = `${timeLeft} ث`;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          selectOption(-1, null);
+        }
+      }, 1000);
+    }
+
+    function selectOption(choice, btn) {
+      if (locked) return;
+      locked = true;
+      clearInterval(timer);
+      stopSpeech();
+
+      const item = activeSeries.questions[qIdx];
+      const isOk = choice === item.answer;
+      answers.push(isOk);
+
+      const all = [...document.getElementById("qOpts").children];
+      if (activeMode === "review") {
+        all[item.answer].classList.add("ok");
+        if (btn && !isOk) btn.classList.add("ko");
+        const ex = document.getElementById("qExplain");
+        ex.textContent = (choice === -1 ? "سالا الوقت! " : "") + item.explain;
+        ex.style.display = "block";
+      } else {
+        if (btn) btn.classList.add("selected");
+      }
+
+      const next = document.getElementById("qNext");
+      next.textContent = qIdx < 39 ? "السؤال التالي" : "عرض النتيجة";
+      next.style.display = "block";
+      next.onclick = () => {
+        qIdx++;
+        if (qIdx < 40) renderQuestion();
+        else finishQuiz();
+      };
+    }
+
+    function finishQuiz() {
+      stopSpeech();
+      const score = answers.filter(Boolean).length;
+      saveAttempt(activeSeries.id, score, activeMode);
+      openView("result");
+      const pass = score >= 32;
+      document.getElementById("resScore").textContent = `${score} / 40`;
+      document.getElementById("resScore").style.color = pass ? "var(--green)" : "var(--red)";
+      document.getElementById("resMsg").textContent = pass
+        ? "مبروك! نجحتي في السلسلة (عتبة النجاح 32/40)."
+        : "خاصك شوية مراجعة (عتبة النجاح 32/40). عاود السلسلة!";
+      document.getElementById("resDots").innerHTML = answers
+        .map((ok, i) => `<div class="r-dot ${ok ? "ok" : "ko"}">${i + 1}</div>`)
+        .join("");
+    }
+
+    renderSeriesGrid();
+  </script>
+</body>
+</html>
