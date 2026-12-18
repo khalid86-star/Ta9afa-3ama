@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سياقتي - 30 سلسلة امتحان السياقة المغرب</title>
+  <style>
+    :root {
+      --bg: #243b55;
+      --bg-dark: #141e30;
+      --card: rgba(255, 255, 255, 0.08);
+      --card-border: rgba(255, 255, 255, 0.45);
+      --text: #ffffff;
+      --muted: #cbd5e1;
+      --accent: #f43f5e;
+      --primary: #3b82f6;
+      --ok: #16a34a;
+      --ko: #dc2626;
+      --nav-bg: #f1f5f9;
+      --nav-text: #334155;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, var(--bg) 0%, var(--bg-dark) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+
+    .container { max-width: 540px; margin: 0 auto; padding: 16px; }
+
+    .hero { text-align: center; padding: 18px 12px 10px; }
+    .hero-badge {
+      display: inline-block; background: #ef4444; color: #fff;
+      font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px; margin-bottom: 8px;
+    }
+    .hero h1 { margin: 0; font-size: 28px; }
+    .hero p { margin: 6px 0 0; color: #e2e8f0; font-size: 15px; font-weight: 600; }
+
+    .top-actions { display: flex; gap: 10px; margin: 14px 0 18px; }
+    .pill-btn {
+      flex: 1; border: none; border-radius: 999px; padding: 11px 14px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .pill-light { background: #fff; color: #0f172a; }
+    .pill-glass { background: rgba(255,255,255,0.22); color: #fff; }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .menu-card {
+      background: var(--card); border: 1.5px solid var(--card-border); border-radius: 22px;
+      padding: 18px 16px; margin-bottom: 14px; display: flex; align-items: center;
+      justify-content: space-between; gap: 12px; cursor: pointer;
+    }
+    .menu-card:active { transform: scale(0.98); background: rgba(255,255,255,0.14); }
+    .menu-info h3 { margin: 0 0 6px; font-size: 18px; }
+    .menu-info p { margin: 0; font-size: 13px; color: var(--muted); }
+    .menu-right { display: flex; align-items: center; gap: 10px; }
+    .tag-new { background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .arrow-circle { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff; display: grid; place-items: center; font-size: 18px; font-weight: bold; }
+
+    .section-title { font-size: 20px; margin: 8px 0 12px; display: flex; align-items: center; justify-content: space-between; }
+    .search-input {
+      width: 100%; padding: 11px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(15,23,42,0.55); color: #fff; font-size: 14px; margin-bottom: 12px; outline: none;
+    }
+    .series-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .series-card {
+      background: var(--card); border: 1.5px solid var(--card-border); border-radius: 16px;
+      padding: 12px 8px; text-align: center; cursor: pointer;
+    }
+    .series-card:active { transform: scale(0.97); }
+    .series-num { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+    .series-meta { font-size: 11px; color: var(--muted); }
+    .series-score {
+      margin-top: 6px; display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; background: rgba(59,130,246,0.3);
+    }
+    .series-score.pass { background: rgba(22,163,74,0.35); color: #bbf7d0; }
+
+    .quiz-box {
+      background: rgba(15, 23, 42, 0.78); border: 1.5px solid rgba(255,255,255,0.25);
+      border-radius: 20px; padding: 18px;
+    }
+    .quiz-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+    .timer { background: rgba(244,63,94,0.25); border: 1px solid #fb7185; color: #fff; padding: 4px 10px; border-radius: 999px; font-weight: 700; }
+    .sign-preview { display: flex; justify-content: center; margin: 10px 0 14px; }
+    .q-text { font-size: 18px; line-height: 1.5; margin: 0 0 14px; }
+    .opt {
+      width: 100%; border: 1px solid rgba(255,255,255,0.2); border-radius: 14px;
+      background: rgba(255,255,255,0.1); color: #fff; padding: 13px 14px;
+      font-size: 15px; text-align: right; margin-bottom: 9px; cursor: pointer;
+    }
+    .opt.ok { background: var(--ok); border-color: #4ade80; }
+    .opt.ko { background: var(--ko); border-color: #f87171; }
+    .explain { display: none; margin-top: 12px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.1); font-size: 14px; line-height: 1.5; }
+    .btn-primary { width: 100%; margin-top: 14px; padding: 13px; border: none; border-radius: 14px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+
+    .info-card { background: var(--card); border: 1px solid rgba(255,255,255,0.25); border-radius: 16px; padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; }
+    .info-card h4 { margin: 0 0 4px; font-size: 16px; }
+    .info-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat-box { background: var(--card); border: 1px solid rgba(255,255,255,0.28); border-radius: 16px; padding: 16px; text-align: center; }
+    .stat-val { font-size: 26px; font-weight: 800; color: #38bdf8; }
+    .stat-lbl { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .bottom-nav {
+      position: fixed; bottom: 10px; left: 12px; right: 12px; max-width: 520px; margin: 0 auto;
+      background: var(--nav-bg); border-radius: 26px; padding: 8px 10px;
+      display: flex; justify-content: space-around; align-items: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35); z-index: 50;
+    }
+    .nav-btn {
+      border: none; background: transparent; color: var(--nav-text); font-size: 12px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 12px; border-radius: 16px; cursor: pointer;
+    }
+    .nav-btn.active { background: #e2e8f0; color: #0f172a; }
+    .nav-ico { font-size: 19px; line-height: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="hero" id="heroHeader">
+      <div class="hero-badge">رخصة السياقة المغرب • 30 سلسلة</div>
+      <h1>Siya9ati</h1>
+      <p>مع سياقتي البيرمي في الجيب</p>
+      <div class="top-actions">
+        <button class="pill-btn pill-light" onclick="openView('series')">✨ السلاسل (30)</button>
+        <button class="pill-btn pill-glass" onclick="openView('stats')">📊 نتائجي</button>
+      </div>
+    </div>
+
+    <div class="view active" id="view-home">
+      <div class="menu-card" onclick="openView('series')">
+        <div class="menu-info">
+          <h3>💻 إمتحانات رخصة السياقة</h3>
+          <p>30 سلسلة تدريبية منظمة لامتحان السياقة بالمغرب</p>
+        </div>
+        <div class="menu-right"><div class="arrow-circle">‹</div></div>
+      </div>
+
+      <div class="menu-card" onclick="openView('topics')">
+        <div class="menu-info">
+          <h3>📚 محاور التكوين الأساسية</h3>
+          <p>المواضيع الأساسية التي يجب على المترشح مراجعتها</p>
+        </div>
+        <div class="menu-right"><span class="tag-new">جديد</span><div class="arrow-circle">‹</div></div>
+      </div>
+
+      <div class="menu-card" onclick="openView('signs')">
+        <div class="menu-info">
+          <h3>🚦 الإشارات الطرقية</h3>
+          <p>جميع العلامات والإشارات الطرقية الأساسية</p>
+        </div>
+        <div class="menu-right"><div class="arrow-circle">‹</div></div>
+      </div>
+
+      <div class="menu-card" onclick="openView('fines')">
+        <div class="menu-info">
+          <h3>👮 المخالفات ونقط رخصة السياقة</h3>
+          <p>النقط والمخالفات المتعلقة برخصة السياقة</p>
+        </div>
+        <div class="menu-right"><div class="arrow-circle">‹</div></div>
+      </div>
+    </div>
+
+    <div class="view" id="view-series">
+      <div class="section-title">
+        <span>السلاسل (1 - 30)</span>
+        <span id="seriesProgressLbl" style="font-size:13px; color:#cbd5e1;">0/30</span>
+      </div>
+      <input class="search-input" id="seriesSearch" type="text" placeholder="قلب برقم السلسلة مثلاً: 12 أو 25..." oninput="renderSeriesGrid()" />
+      <div class="series-grid" id="seriesGrid"></div>
+    </div>
+
+    <div class="view" id="view-quiz">
+      <div class="quiz-box">
+        <div class="quiz-top">
+          <span id="qSeriesTitle">السلسلة 1</span>
+          <span id="qProgress">سؤال 1/5</span>
+          <span class="timer" id="qTimer">30 ث</span>
+          <span id="qScore">النقط: 0</span>
+        </div>
+        <div class="sign-preview" id="qSign"></div>
+        <h2 class="q-text" id="qText"></h2>
+        <div id="qOpts"></div>
+        <div class="explain" id="qExplain"></div>
+        <button class="btn-primary" id="qNext" style="display:none;">السؤال التالي</button>
+        <button class="btn-primary" style="background:rgba(255,255,255,0.18); margin-top:8px;" onclick="openView('series')">رجوع للسلاسل</button>
+      </div>
+    </div>
+
+    <div class="view" id="view-topics">
+      <h2 class="section-title">محاور التكوين الأساسية</h2>
+      <div class="info-card"><div><h4>1. السرعة ومسافات الأمان</h4><p>داخل المدينة 60 كلم/س، خارج المدينة 100 كلم/س، الطريق السيار 120 كلم/س.</p></div></div>
+      <div class="info-card"><div><h4>2. الأسبقية في الملتقيات</h4><p>في غياب التشوير الأسبقية لليمين. داخل المدار، انتبه للعلامات.</p></div></div>
+      <div class="info-card"><div><h4>3. الأضواء واستعمالها</h4><p>التقابل 30 متر، الطريق 100 متر خارج المدينة في غياب العربات.</p></div></div>
+      <div class="info-card"><div><h4>4. التوقف والوقوف</h4><p>ممنوع التوقف قبل الملتقى بـ 10 أمتار أو فوق ممر الراجلين.</p></div></div>
+    </div>
+
+    <div class="view" id="view-signs">
+      <h2 class="section-title">الإشارات الطرقية</h2>
+      <div id="signsList"></div>
+    </div>
+
+    <div class="view" id="view-fines">
+      <h2 class="section-title">المخالفات ونقط رخصة السياقة</h2>
+      <div class="info-card"><div><h4>عدم احترام علامة قف أو الضوء الأحمر</h4><p>غرامة 700 درهم وسحب 4 نقط.</p></div></div>
+      <div class="info-card"><div><h4>استعمال الهاتف باليد أثناء السياقة</h4><p>غرامة 500 درهم وسحب نقطة واحدة.</p></div></div>
+      <div class="info-card"><div><h4>عدم ربط حزام السلامة</h4><p>غرامة 300 درهم وسحب نقطة واحدة.</p></div></div>
+      <div class="info-card"><div><h4>تجاوز السرعة بـ 30 إلى 50 كلم/س</h4><p>غرامة 700 درهم وسحب 4 نقط.</p></div></div>
+    </div>
+
+    <div class="view" id="view-stats">
+      <h2 class="section-title">إحصائياتي</h2>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-val" id="stDone">0/30</div><div class="stat-lbl">السلاسل المنجزة</div></div>
+        <div class="stat-box"><div class="stat-val" id="stAvg">0%</div><div class="stat-lbl">نسبة النجاح</div></div>
+      </div>
+      <button class="btn-primary" style="background:#dc2626;" onclick="resetStats()">مسح الإحصائيات</button>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="home" onclick="openView('home')"><span class="nav-ico">🏠</span><span>الرئيسية</span></button>
+    <button class="nav-btn" data-view="series" onclick="openView('series')"><span class="nav-ico">📋</span><span>السلاسل</span></button>
+    <button class="nav-btn" data-view="topics" onclick="openView('topics')"><span class="nav-ico">🎓</span><span>مدرستي</span></button>
+    <button class="nav-btn" data-view="stats" onclick="openView('stats')"><span class="nav-ico">📊</span><span>الإحصائيات</span></button>
+  </nav>
+
+  <script>
+    const SVG_SIGNS = {
+      stop: `<svg width="70" height="70" viewBox="0 0 100 100"><polygon points="30,5 70,5 95,30 95,70 70,95 30,95 5,70 5,30" fill="#dc2626" stroke="#fff" stroke-width="5"/><text x="50" y="58" text-anchor="middle" fill="#fff" font-size="24" font-weight="bold">قف</text></svg>`,
+      danger: `<svg width="70" height="70" viewBox="0 0 100 100"><polygon points="50,10 92,86 8,86" fill="#fff" stroke="#dc2626" stroke-width="8" stroke-linejoin="round"/><text x="50" y="72" text-anchor="middle" fill="#000" font-size="36" font-weight="bold">!</text></svg>`,
+      speed60: `<svg width="70" height="70" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#fff" stroke="#dc2626" stroke-width="9"/><text x="50" y="61" text-anchor="middle" fill="#000" font-size="34" font-weight="bold">60</text></svg>`,
+      noEntry: `<svg width="70" height="70" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#dc2626" stroke="#fff" stroke-width="4"/><rect x="18" y="42" width="64" height="16" rx="3" fill="#fff"/></svg>`,
+      mandatoryRight: `<svg width="70" height="70" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#2563eb" stroke="#fff" stroke-width="4"/><path d="M28 50 H68 M54 36 L70 50 L54 64" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    };
+
+    const SIGNS_DATA = [
+      { svg: SVG_SIGNS.stop, title: "علامة قف (STOP)", desc: "الوقوف الإجباري وإعطاء الأسبقية." },
+      { svg: SVG_SIGNS.danger, title: "علامة خطر", desc: "50م داخل المدينة و150م خارجها." },
+      { svg: SVG_SIGNS.speed60, title: "تحديد السرعة 60", desc: "ممنوع تجاوز 60 كلم/س." },
+      { svg: SVG_SIGNS.noEntry, title: "اتجاه ممنوع", desc: "ممنوع الدخول في هذا الاتجاه." },
+      { svg: SVG_SIGNS.mandatoryRight, title: "إجباري لليمين", desc: "إجباري متابعة اتجاه السهم." }
+    ];
+
+    const QUESTION_BANK = [
+      { sign: "speed60", q: "داخل التجمع السكني، السرعة القصوى العادية هي:", options: ["40 كلم/س", "60 كلم/س", "80 كلم/س"], answer: 1, explain: "السرعة القصوى داخل المدينة في المغرب هي 60 كلم/س." },
+      { sign: "stop", q: "عند علامة قف يجب عليّ:", options: ["إنقاص السرعة فقط", "الوقوف الإجباري وإعطاء الأسبقية", "المرور إذا لم أرَ شرطياً"], answer: 1, explain: "علامة قف تفرض الوقوف التام." },
+      { sign: null, q: "عند غياب التشوير في ملتقى طرق، الأسبقية تكون:", options: ["لليسار", "لليمين", "للسيارة الأسرع"], answer: 1, explain: "القاعدة العامة هي أسبقية اليمين." },
+      { sign: "danger", q: "علامة الخطر خارج التجمع السكني توضع على بعد:", options: ["50 متر", "100 متر", "150 متر"], answer: 2, explain: "خارج المدينة توضع على بعد 150 متر تقريباً." },
+      { sign: "noEntry", q: "هذه العلامة تعني:", options: ["ممنوع التوقف", "اتجاه ممنوع", "نهاية الطريق"], answer: 1, explain: "يُمنع الدخول من هذا الاتجاه." },
+      { sign: "mandatoryRight", q: "هذه العلامة تعني:", options: ["خطر منعرج", "اتجاه إجباري لليمين", "ممنوع الدوران"], answer: 1, explain: "علامة إجبار زرقاء نحو اليمين." },
+      { sign: null, q: "السرعة القصوى في الطريق السيار هي:", options: ["100 كلم/س", "120 كلم/س", "130 كلم/س"], answer: 1, explain: "الطريق السيار في المغرب محدد في 120 كلم/س." },
+      { sign: null, q: "استعمال الهاتف باليد أثناء السياقة يسحب:", options: ["نقطة واحدة", "نقطتين", "4 نقط"], answer: 0, explain: "غرامة 500 درهم وسحب نقطة واحدة." },
+      { sign: null, q: "عدم احترام الضوء الأحمر يسحب:", options: ["نقطة واحدة", "3 نقط", "4 نقط"], answer: 2, explain: "مخالفة من الدرجة الأولى: 700 درهم و4 نقط." },
+      { sign: null, q: "أضواء التقابل تضوي على مسافة:", options: ["30 متر", "100 متر", "200 متر"], answer: 0, explain: "أضواء التقابل تضوي على 30 متر." },
+      { sign: null, q: "أضواء الطريق تضوي على مسافة:", options: ["30 متر", "100 متر", "150 متر"], answer: 1, explain: "أضواء الطريق تضوي على 100 متر." },
+      { sign: null, q: "ممنوع التوقف قبل ملتقى الطرق بمسافة أقل من:", options: ["5 أمتار", "10 أمتار", "20 متراً"], answer: 1, explain: "يُمنع التوقف قبل الملتقى بـ 10 أمتار." },
+      { sign: null, q: "عند نزول المطر، مسافة الأمان يجب أن:", options: ["تنقص", "تزداد", "تبقى كما هي"], answer: 1, explain: "الاحتكاك يقل مع المطر فتزيد مسافة الوقوف." },
+      { sign: null, q: "عدم ربط حزام السلامة يعرض لـ:", options: ["300 درهم ونقطة", "700 درهم و4 نقط", "إنذار شفهي"], answer: 0, explain: "غرامة 300 درهم وسحب نقطة واحدة." },
+      { sign: null, q: "السائق الجديد (فترة اختبارية) رصيده من النقط هو:", options: ["10 نقط", "20 نقطة", "30 نقطة"], answer: 2, explain: "الرصيد الكامل 30 نقطة (ويخضع لفترة اختبارية)." }
+    ];
+
+    function seededShuffle(arr, seed) {
+      const copy = arr.slice();
+      let s = seed * 9301 + 49297;
+      for (let i = copy.length - 1; i > 0; i--) {
+        s = (s * 9301 + 49297) % 233280;
+        const j = Math.floor((s / 233280) * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    const SERIES_DATA = Array.from({ length: 30 }, (_, idx) => {
+      const id = idx + 1;
+      const qs = seededShuffle(QUESTION_BANK, id).slice(0, 5);
+      return { id, title: `سلسلة ${id}`, subtitle: `5 أسئلة • محور ${((id - 1) % 4) + 1}`, questions: qs };
+    });
+
+    // Simple Web Audio API sound
+    function playTone(ok) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = ok ? "sine" : "sawtooth";
+        osc.frequency.value = ok ? 660 : 210;
+        gain.gain.value = 0.08;
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 180);
+      } catch {}
+    }
+
+    let activeSeries = null, qIdx = 0, score = 0, locked = false, timer = null, timeLeft = 30;
+
+    function getSavedStats() {
+      try { return JSON.parse(localStorage.getItem("siya9ati_30_stats") || "{}"); } catch { return {}; }
+    }
+    function saveSeriesScore(id, sc, total) {
+      const s = getSavedStats();
+      s[id] = { score: sc, total };
+      localStorage.setItem("siya9ati_30_stats", JSON.stringify(s));
+    }
+
+    function openView(name) {
+      clearInterval(timer);
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + name).classList.add("active");
+      document.getElementById("heroHeader").style.display = name === "home" ? "block" : "none";
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+      if (name === "series") renderSeriesGrid();
+      if (name === "signs") renderSigns();
+      if (name === "stats") renderStats();
+    }
+
+    function renderSeriesGrid() {
+      const grid = document.getElementById("seriesGrid");
+      const query = (document.getElementById("seriesSearch")?.value || "").trim();
+      const stats = getSavedStats();
+      document.getElementById("seriesProgressLbl").textContent = `${Object.keys(stats).length}/30`;
+
+      grid.innerHTML = "";
+      SERIES_DATA
+        .filter(s => !query || String(s.id).includes(query) || s.title.includes(query))
+        .forEach(s => {
+          const saved = stats[s.id];
+          const pct = saved ? Math.round((saved.score / saved.total) * 100) : null;
+          const badge = saved ? `${saved.score}/${saved.total}` : "جديدة";
+          const passClass = pct !== null && pct >= 80 ? "pass" : "";
+          const card = document.createElement("div");
+          card.className = "series-card";
+          card.innerHTML = `
+            <div class="series-num">${s.title}</div>
+            <div class="series-meta">${s.subtitle}</div>
+            <div class="series-score ${passClass}">${badge}</div>
+          `;
+          card.onclick = () => startSeries(s);
+          grid.appendChild(card);
+        });
+    }
+
+    function renderSigns() {
+      const box = document.getElementById("signsList");
+      if (box.innerHTML) return;
+      SIGNS_DATA.forEach(s => {
+        const div = document.createElement("div");
+        div.className = "info-card";
+        div.innerHTML = `<div>${s.svg}</div><div><h4>${s.title}</h4><p>${s.desc}</p></div>`;
+        box.appendChild(div);
+      });
+    }
+
+    function renderStats() {
+      const stats = getSavedStats();
+      const keys = Object.keys(stats);
+      document.getElementById("stDone").textContent = `${keys.length}/30`;
+      if (!keys.length) { document.getElementById("stAvg").textContent = "0%"; return; }
+      let got = 0, tot = 0;
+      keys.forEach(k => { got += stats[k].score; tot += stats[k].total; });
+      document.getElementById("stAvg").textContent = Math.round((got / tot) * 100) + "%";
+    }
+
+    function resetStats() {
+      localStorage.removeItem("siya9ati_30_stats");
+      renderStats();
+    }
+
+    function startSeries(s) {
+      activeSeries = s; qIdx = 0; score = 0;
+      openView("quiz");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      locked = false; clearInterval(timer); timeLeft = 30;
+      document.getElementById("qSeriesTitle").textContent = activeSeries.title;
+      document.getElementById("qTimer").textContent = `${timeLeft} ث`;
+      document.getElementById("qExplain").style.display = "none";
+      document.getElementById("qNext").style.display = "none";
+
+      const item = activeSeries.questions[qIdx];
+      document.getElementById("qProgress").textContent = `${qIdx + 1}/${activeSeries.questions.length}`;
+      document.getElementById("qScore").textContent = `النقط: ${score}`;
+      document.getElementById("qSign").innerHTML = item.sign ? SVG_SIGNS[item.sign] : "";
+      document.getElementById("qText").textContent = item.q;
+
+      const opts = document.getElementById("qOpts");
+      opts.innerHTML = "";
+      item.options.forEach((optText, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt";
+        btn.textContent = optText;
+        btn.onclick = () => pickOption(i, btn);
+        opts.appendChild(btn);
+      });
+
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("qTimer").textContent = `${timeLeft} ث`;
+        if (timeLeft <= 0) { clearInterval(timer); revealTimeout(); }
+      }, 1000);
+    }
+
+    function revealTimeout() {
+      if (locked) return; locked = true; playTone(false);
+      const item = activeSeries.questions[qIdx];
+      document.getElementById("qOpts").children[item.answer].classList.add("ok");
+      const ex = document.getElementById("qExplain");
+      ex.textContent = "سالا الوقت! " + item.explain;
+      ex.style.display = "block";
+      showNextBtn();
+    }
+
+    function pickOption(i, btn) {
+      if (locked) return; locked = true; clearInterval(timer);
+      const item = activeSeries.questions[qIdx];
+      const all = [...document.getElementById("qOpts").children];
+      all[item.answer].classList.add("ok");
+      if (i === item.answer) {
+        score++; playTone(true);
+        document.getElementById("qScore").textContent = `النقط: ${score}`;
+      } else {
+        btn.classList.add("ko"); playTone(false);
+      }
+      const ex = document.getElementById("qExplain");
+      ex.textContent = item.explain;
+      ex.style.display = "block";
+      showNextBtn();
+    }
+
+    function showNextBtn() {
+      const next = document.getElementById("qNext");
+      next.textContent = qIdx < activeSeries.questions.length - 1 ? "السؤال التالي" : "النتيجة النهائية";
+      next.style.display = "block";
+      next.onclick = () => {
+        qIdx++;
+        if (qIdx < activeSeries.questions.length) renderQuestion();
+        else {
+          saveSeriesScore(activeSeries.id, score, activeSeries.questions.length);
+          document.getElementById("qSign").innerHTML = "";
+          document.getElementById("qProgress").textContent = "النتيجة";
+          const pct = Math.round((score / activeSeries.questions.length) * 100);
+          const msg = pct >= 80 ? "ناجح بامتياز!" : "خاصك مراجعة، عاود السلسلة.";
+          document.getElementById("qText").textContent = `${msg} جبتي ${score}/${activeSeries.questions.length} (${pct}%)`;
+          document.getElementById("qOpts").innerHTML = `<button class="btn-primary" onclick="startSeries(activeSeries)">إعادة السلسلة</button>`;
+          document.getElementById("qExplain").style.display = "none";
+          next.style.display = "none";
+        }
+      };
+    }
+  </script>
+</body>
+</html>
